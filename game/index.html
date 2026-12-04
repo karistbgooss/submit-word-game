@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEXICON LAB — the word reactor</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070c18; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #eef3ff; }
+  #app { width: 1280px; height: 720px; margin: 0 auto; background: radial-gradient(900px 500px at 50% -10%, #1b2f5e 0%, #0d1526 55%, #070c18 100%); padding: 18px 26px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dim { color: #9db1d6; }
+
+  /* ---- HUD ---- */
+  .hud { display: flex; align-items: center; gap: 22px; border-bottom: 2px solid #2b3d63; padding-bottom: 12px; }
+  .brand { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: #58e6c8; }
+  .hud-stat { display: flex; flex-direction: column; line-height: 1.1; }
+  .hud-stat span { font-size: 11px; letter-spacing: 2px; color: #9db1d6; }
+  .hud-stat b { font-size: 26px; }
+  .hud-stat i { font-style: normal; font-size: 12px; color: #9db1d6; }
+  .hud-stat .time.low { color: #ff6b6b; }
+  .spark { font-size: 24px; }
+  .spark.on { color: #ffc94d; text-shadow: 0 0 10px #ffc94d; }
+  .spark.off { color: #33415f; }
+
+  /* ---- Board ---- */
+  .board { display: flex; gap: 26px; padding-top: 16px; }
+  .left { flex: 1 1 640px; }
+  .right { flex: 0 0 480px; background: #16223a; border: 2px solid #2b3d63; border-radius: 12px; padding: 12px 16px; height: 560px; overflow: hidden; }
+  .core-label, .list-label { font-size: 13px; letter-spacing: 2px; color: #9db1d6; margin-bottom: 10px; }
+  .core { display: flex; gap: 10px; }
+  .tile { width: 82px; height: 82px; font-size: 44px; font-weight: 800; color: #eef3ff; background: #22345c; border: 3px solid #4d6db3; border-radius: 12px; cursor: pointer; box-shadow: 0 0 18px rgba(88, 230, 200, 0.25); }
+  .tile:hover { border-color: #58e6c8; }
+  .tile.catalyst { background: #4a3a10; border-color: #ffc94d; color: #ffc94d; box-shadow: 0 0 22px rgba(255, 201, 77, 0.55); }
+  .tile.used { opacity: 0.35; }
+  .catalyst-line { margin: 14px 0 0; font-size: 17px; color: #cdd9f2; }
+  .gold-letter { color: #ffc94d; font-size: 20px; }
+  .mutation { margin-top: 12px; padding: 12px 14px; font-size: 22px; font-weight: 800; color: #1a1200; background: linear-gradient(90deg, #ffc94d, #ff9d5c); border-radius: 10px; box-shadow: 0 0 26px rgba(255, 157, 92, 0.6); }
+  .typed { display: flex; gap: 8px; margin-top: 16px; }
+  .slot { width: 56px; height: 64px; border: 2px dashed #4d6db3; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: #58e6c8; }
+  .slot.filled { border-style: solid; border-color: #58e6c8; background: #12283a; }
+  .actions { display: flex; gap: 12px; margin-top: 16px; }
+  .btn { font-size: 18px; font-weight: 700; padding: 12px 26px; border-radius: 10px; border: 2px solid #4d6db3; background: #22345c; color: #eef3ff; cursor: pointer; }
+  .btn.submit { background: #0f7a5c; border-color: #58e6c8; }
+  .btn:hover { filter: brightness(1.2); }
+  .feedback { margin-top: 16px; min-height: 52px; font-size: 20px; font-weight: 700; padding: 12px 14px; border-radius: 10px; background: #16223a; border: 2px solid #2b3d63; }
+  .feedback.good { color: #5ee87a; border-color: #2fae5f; box-shadow: 0 0 16px rgba(94, 232, 122, 0.35); }
+  .feedback.bad { color: #ff8a8a; border-color: #a83a3a; }
+
+  /* ---- Reaction list ---- */
+  .len-row { border-top: 1px solid #2b3d63; padding: 8px 0; }
+  .len-head { display: flex; justify-content: space-between; font-size: 15px; }
+  .len-head b { color: #58e6c8; }
+  .len-words { margin-top: 4px; font-size: 15px; line-height: 1.7; }
+  .found-word { color: #5ee87a; font-weight: 700; margin-right: 8px; }
+  .hidden-word { color: #54678f; letter-spacing: 2px; margin-right: 8px; }
+
+  /* ---- Overlays: how-to + end ---- */
+  .overlay { display: flex; align-items: center; justify-content: center; height: 100%; }
+  .card { width: 980px; background: #16223a; border: 3px solid #2b3d63; border-radius: 16px; padding: 28px 36px; box-shadow: 0 0 60px rgba(88, 230, 200, 0.2); }
+  .kicker { margin: 0; font-size: 14px; letter-spacing: 3px; color: #58e6c8; font-weight: 700; }
+  .card h1 { margin: 6px 0 4px; font-size: 58px; letter-spacing: 4px; color: #ffc94d; text-shadow: 0 0 24px rgba(255, 201, 77, 0.4); }
+  .tagline { margin: 0 0 16px; font-size: 19px; color: #cdd9f2; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 22px; }
+  .rules div { background: #0d1526; border: 1px solid #2b3d63; border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
+  .rules b { display: block; color: #58e6c8; margin-bottom: 4px; font-size: 15px; }
+  .controls { margin-top: 14px; font-size: 16px; background: #0d1526; border: 1px solid #2b3d63; border-radius: 10px; padding: 12px 14px; }
+  .controls b { color: #ffc94d; margin-right: 8px; }
+  .big-btn { display: block; margin: 18px auto 0; font-size: 24px; font-weight: 800; padding: 14px 40px; border-radius: 12px; border: none; background: #0f7a5c; color: #eef3ff; cursor: pointer; box-shadow: 0 0 24px rgba(88, 230, 200, 0.5); }
+  .big-btn:hover { filter: brightness(1.2); }
+  .fine { text-align: center; color: #9db1d6; font-size: 13px; margin: 12px 0 0; }
+  .final-score { font-size: 84px; font-weight: 800; color: #58e6c8; line-height: 1; margin: 8px 0 4px; }
+  .final-score span { font-size: 18px; letter-spacing: 3px; color: #9db1d6; margin-left: 10px; }
+  .stats { display: flex; gap: 26px; margin: 14px 0; }
+  .stats div { display: flex; flex-direction: column; }
+  .stats b { font-size: 26px; color: #ffc94d; }
+  .stats span { font-size: 13px; color: #9db1d6; }
+  .rounds { border-top: 1px solid #2b3d63; padding-top: 10px; }
+  .round-line { display: flex; justify-content: space-between; font-size: 16px; padding: 4px 0; }
+</style>
+</head>
+<body>
+<div id="app" aria-label="Lexicon Lab: the word reactor"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
